@@ -47,3 +47,18 @@ pre{font:clamp(14px,1.5vw,17px)/1.9 monospace;color:#d6ccff;margin-top:22px;whit
 #count{color:#5738bc;font-weight:600}
 #status{border-top:1px solid #ecebf4;padding-top:16px}
 @media(max-width:800px){.layout{grid-template-columns:100%}form,section{padding:18px}.pair{margin-top:12px}main{padding-top:22px}.layout{margin-top:18px;gap:14px}.editor{margin-bottom:14px}.results{display:flex;flex-direction:column-reverse;gap:14px}}
+select{font:600 14px system-ui;border:1px solid #d7d5e6;border-radius:10px;color:inherit;background:white;padding:8px;cursor:pointer}
+#syntax{color:white;background:#37344f;border-color:#55526b;margin-left:5px}
+#position{accent-color:#6244da;padding:0;margin:16px 0;cursor:pointer}
+.controls{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:8px}
+.controls button{padding:10px 3px}
+#play{background:#6244da;color:white;border:none}
+#play:hover{background:#5033ba}
+dl{display:flex;flex-wrap:wrap;gap:10px 24px;margin:16px 0}
+dt{color:#605e76;font-size:13px}
+dd{margin:2px 0 0;font:600 16px monospace}
+@media(max-width:420px){
+  .controls{gap:4px}
+  .controls button,.controls select{font-size:13px;padding:10px 2px}
+  #copy{padding:8px}
+}

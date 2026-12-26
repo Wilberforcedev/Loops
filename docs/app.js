@@ -4,6 +4,12 @@ const form = byId('settings');
 const numbers = byId('numbers');
 const step = byId('step');
 const copy = byId('copy');
+const position = byId('position');
+const play = byId('play');
+const back = byId('back');
+const speed = byId('speed');
+const syntax = byId('syntax');
+let timer;
 let sequence;
 let shown = 0;
 
@@ -20,28 +26,64 @@ function configure() {
     : total > 500 ? 'Narrow the range to 500 results or fewer.' : '';
   byId('error').textContent = error;
   byId('run').disabled = copy.disabled = !!error;
-  step.disabled = !!error || !total;
   sequence = error ? null : {first, stride, total, end: +end};
-  byId('code').textContent = error ? '// Check the range' :
-    `for (long y = ${first}L; y ${dir > 0 ? '<=' : '>='} ${+end}L; y ${dir > 0 ? '+' : '-'}= ${Math.abs(stride)}) {
-    System.out.println(y);
-}`;
-  render(true);
+  numbers.replaceChildren();
+  shown = 0;
+  updateCode();
+  seek(sequence?.total ?? 0, true);
 }
 
-function render(full) {
-  if (full || shown === sequence.total) {
-    numbers.replaceChildren();
-    shown = 0;
-  }
-  step.textContent = 'Step through →';
+function updateCode() {
+  const code = byId('code');
   if (!sequence) {
+    code.textContent = '// Check the range';
+    return;
+  }
+  const {first, stride, end} = sequence;
+  const init = `long y = ${first}L;`;
+  const test = `y ${stride > 0 ? '<=' : '>='} ${end}L`;
+  const change = `y ${stride > 0 ? '+' : '-'}= ${Math.abs(stride)}`;
+  code.textContent = syntax.value === 'for' ?
+    `for (${init} ${test}; ${change}) {
+    System.out.println(y);
+}` :
+    `${init}
+while (${test}) {
+    System.out.println(y);
+    ${change};
+}`;
+}
+
+function pause() {
+  clearTimeout(timer);
+  timer = undefined;
+  play.textContent = 'Play';
+}
+
+function seek(target, overview = false) {
+  pause();
+  render(target, overview);
+}
+
+function render(target, overview = false) {
+  const total = sequence?.total ?? 0;
+  position.max = total;
+  position.value = target;
+  position.disabled = play.disabled = step.disabled = !total;
+  back.disabled = !target;
+  step.textContent = total && target === total ? 'Restart' : 'Next →';
+  if (!sequence) {
+    byId('last').textContent = byId('sum').textContent = '—';
     byId('count').textContent = byId('status').textContent = '';
     return;
   }
-  const {first, stride, total, end} = sequence;
-  const target = full ? total : shown + 1;
+  const {first, stride, end} = sequence;
+  // Only change the part of the output crossed by the slider.
   numbers.lastElementChild?.classList.remove('current');
+  while (shown > target) {
+    numbers.lastElementChild.remove();
+    shown--;
+  }
   const fragment = document.createDocumentFragment();
   while (shown < target) {
     const tile = document.createElement('span');
@@ -50,22 +92,51 @@ function render(full) {
     fragment.append(tile);
   }
   numbers.append(fragment);
-  if (!full) {
-    numbers.lastElementChild.classList.add('current');
-    numbers.scrollTop = numbers.scrollHeight;
-    step.textContent = shown === total ? 'Step again ↻' : 'Next step →';
-  } else numbers.scrollTop = 0;
-  byId('count').textContent = `${shown} of ${total} printed`;
+  if (!overview) numbers.lastElementChild?.classList.add('current');
+  numbers.scrollTop = overview ? 0 : numbers.scrollHeight;
   const next = first + stride * shown;
+  const last = next - stride;
+  byId('last').textContent = shown ? last : '—';
+  byId('sum').textContent = shown * (first + last) / 2;
+  byId('count').textContent = `${shown} of ${total} printed`;
+  const test = `${next} ${stride > 0 ? '<=' : '>='} ${end}`;
   byId('status').textContent = !total ? 'No numbers match this selection.'
-    : shown === total ? `Loop complete. The next value, ${next}, passes the end of ${end}.`
-    : `Printed ${next - stride}. ${stride > 0 ? 'Add' : 'Subtract'} ${Math.abs(stride)} to get ${next}.`;
+    : shown === total ? `Stop. The condition ${test} is false.`
+    : !shown ? `Start with y = ${first}. The condition ${test} is true.`
+    : `Printed ${last}. ${stride > 0 ? 'Add' : 'Subtract'} ${Math.abs(stride)} to get ${next}. The condition ${test} is true.`;
+}
+
+function advance() {
+  render(shown === sequence.total ? 1 : shown + 1);
+  if (shown === sequence.total) return pause();
+  play.textContent = 'Pause';
+  timer = setTimeout(advance, +speed.value);
 }
 
 form.oninput = configure;
-form.onreset = () => setTimeout(configure, 0);
-form.onsubmit = event => { event.preventDefault(); render(true); };
-step.onclick = () => render(false);
+form.onreset = () => {
+  pause();
+  speed.selectedIndex = 1;
+  syntax.selectedIndex = 0;
+  setTimeout(configure, 0);
+};
+form.onsubmit = event => {
+  event.preventDefault();
+  if (sequence) seek(sequence.total, true);
+};
+syntax.onchange = updateCode;
+step.onclick = () => seek(shown === sequence.total ? 1 : shown + 1);
+back.onclick = () => seek(shown - 1);
+position.oninput = () => seek(+position.value);
+play.onclick = () => timer === undefined ? advance() : pause();
+speed.onchange = () => {
+  if (timer === undefined) return;
+  clearTimeout(timer);
+  timer = setTimeout(advance, +speed.value);
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+});
 copy.onclick = async () => {
   try {
     await navigator.clipboard.writeText(byId('code').textContent);

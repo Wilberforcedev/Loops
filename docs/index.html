@@ -9,7 +9,7 @@
   <a href="https://github.com/Wilberforcedev/Loops">View on GitHub ↗</a>
 </div></header>
 <main class="wrap">
-  <div class="eyebrow">JAVA &nbsp; / &nbsp; FOR LOOPS</div>
+  <div class="eyebrow">JAVA &nbsp; / &nbsp; LOOPS</div>
   <h1>Loop explorer</h1>
   <p>Choose a range, then step through the Java code one number at a time.</p>
   <div class="layout">
@@ -28,17 +28,31 @@
       </fieldset>
       <small>Both endpoints count. For a countdown, set Start higher than End.</small>
       <div id="error" role="alert"></div>
-      <button id="run">▶ &nbsp; Run loop</button>
-      <button type="button" id="step">Step through →</button>
+      <button id="run">Show full output</button>
+
     </form>
     <div class="results">
       <section class="editor">
-        <div class="bar"><h2><b aria-hidden="true">&lt;/&gt;</b> Java code</h2><button id="copy">Copy code</button></div>
+        <div class="bar"><label>Java <select id="syntax" aria-label="Java loop type"><option>for</option><option>while</option></select></label><button id="copy">Copy code</button></div>
         <pre><code id="code"></code></pre>
       </section>
       <section>
         <div class="bar"><h2>Output</h2><span id="count"></span></div>
+        <input type="range" id="position" min="0" aria-label="Numbers printed">
+        <div class="controls">
+          <button id="back" aria-label="Previous iteration">← Back</button>
+          <button id="play">Play</button>
+          <button id="step">Next →</button>
+          <select id="speed" aria-label="Playback speed">
+            <option value="1600">0.5×</option><option value="800" selected>1×</option>
+            <option value="400">2×</option><option value="200">4×</option>
+          </select>
+        </div>
         <div id="numbers"></div>
+        <dl>
+          <div><dt>Last printed</dt><dd id="last"></dd></div>
+          <div><dt>Running sum</dt><dd id="sum"></dd></div>
+        </dl>
         <div id="status" role="status"></div>
       </section>
     </div>

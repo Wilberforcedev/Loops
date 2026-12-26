@@ -6,7 +6,9 @@ Explore a Java `for` loop. The original example prints the odd numbers from 1 th
 
 Download the project and open [docs/index.html](docs/index.html) in a browser. Keep the three files in `docs` together. No server or Java installation is needed.
 
-Change either endpoint or choose Odd, Even or All for a live preview. **Step through** starts with the first matching number. **Run loop** restores the full output. **Copy code** copies a Java snippet to paste inside a method. The browser calculates results locally in JavaScript and limits the preview to 500 numbers.
+Change either endpoint or choose Odd, Even or All for a live preview. **Play** animates the loop at 0.5× to 4× speed. Pause, drag the slider or use **Back** and **Next** to inspect the running sum and the next condition. **Restart** returns to the first printed value. **Show full output** restores the complete sequence.
+
+Switch between `for` and `while` to compare the same loop in two forms. **Copy code** copies the snippet to paste inside a Java method. The browser calculates results locally in JavaScript and limits the preview to 500 numbers.
 
 ## Run the Java program
 
