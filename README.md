@@ -1,5 +1,13 @@
 # Loops
 
+## LoopLab playground
+
+Download [LoopLab.html](LoopLab.html) and open it in a modern browser. It works offline. Explore odd and even numbers, squares, multiplication tables, Fibonacci numbers and factorials. Press **Run** to animate, **Step** to advance once, or drag the slider. The console shows output through the current step. CSV export includes every result.
+
+The browser calculates locally in JavaScript and displays matching Java snippets for use inside a method. The playground limits output to 100 steps, Fibonacci to 78 terms and factorials to 20. Run `node tests/looplab.cjs` with Node.js 18+ and a JDK to compare the snippets with the browser calculations.
+
+## Java command line
+
 Print odd numbers in ascending order, one per line. With no arguments, the
 program prints 1, 3, 5, 7, 9, 11, 13 and 15, just like the original exercise
 in `LOOP.rar`. The editable source is in [Loops.java](src/loopjava/Loops.java).

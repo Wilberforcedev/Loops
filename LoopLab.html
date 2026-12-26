@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoopLab · Java playground</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162e32;--green:#076958;--edge:#d7dfdb;--mint:#d8f5e9;--mono:ui-monospace,Consolas,monospace}
+body{margin:0;background:#f5f6f1;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,header{width:min(1080px,92%);margin:auto}
+header,.row,.actions,.brand,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{height:80px;border-bottom:1px solid var(--edge)}
+.brand{font-size:24px;font-weight:800;letter-spacing:-1px;gap:9px}
+svg{width:36px;height:36px}
+small,.muted{color:#526862;font-size:14px}
+h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.06em;line-height:1.1;margin:36px 0 10px}
+h2{font-size:19px;letter-spacing:-.03em;margin:0}
+p{margin:0}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--edge);background:white;border-radius:10px;min-height:44px;padding:9px 15px;max-width:100%}
+button{cursor:pointer;font-weight:650;font-size:14px}
+button:disabled{opacity:.48;cursor:default}
+button:hover:not(:disabled){border-color:#058d73}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e39839;outline-offset:2px}
+nav{margin:26px 0 18px;gap:8px}
+nav button{border-radius:24px}
+nav button[aria-pressed=true],.primary{background:var(--green);color:white;border-color:var(--green)}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+section,aside{border-radius:20px;padding:clamp(16px,2.4vw,28px);min-width:0}
+section{background:white;border:1px solid var(--edge)}
+aside{background:#142f33;color:#fff;display:flex;flex-direction:column}
+form{display:flex;align-items:end;gap:12px;margin:18px 0 0}
+label{font-size:13px;font-weight:650;display:grid;gap:5px;min-width:0}
+form label{flex:1}
+input{width:100%;font:16px var(--mono);background:#f9fbf9}
+form button{background:#ffbd71;border-color:#ffbd71}
+#error{color:#ab2f21;font-size:14px;margin-top:6px}
+#tiles{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0;min-height:108px;align-content:flex-start;max-height:205px;overflow:auto;padding:3px}
+.tile{display:grid;place-items:center;min-width:48px;padding:0 10px;height:45px;border-radius:10px;font:600 17px var(--mono);background:var(--mint);color:var(--green)}
+.future{background:#f4f6f4;color:#60726b;border:1px dashed #c6d2cc}
+.current{background:#ffbd71;color:#362811;box-shadow:0 0 0 2px #fff,0 0 0 3px #c66d09}
+#track{width:100%;accent-color:var(--green);cursor:pointer;padding:0;margin:0;background:none;min-height:32px}
+.actions{gap:7px;margin-top:10px}
+.actions button,select{padding:8px 12px}
+select{margin-left:auto;font-size:14px}
+aside button{background:#25474b;border-color:#4b686d;color:white}
+pre{overflow:auto;flex:1;font:14px/2 var(--mono);color:#c8f8dd;padding:14px 0;margin:10px 0 18px;min-height:160px}
+pre span{display:block;width:max-content;min-width:100%;padding:0 8px}
+.active{background:#385049;color:#ffcf8c;border-left:3px solid #ffbd71;padding-left:5px}
+#explain{border-top:1px solid #426064;padding-top:16px;color:#dfede8;min-height:85px}
+#counter{font:600 13px var(--mono);background:#eef4f1;border-radius:20px;padding:6px 12px}
+.output{margin:18px 0 40px}
+#result{font:15px/1.8 var(--mono);margin-top:12px;overflow-wrap:anywhere;max-height:140px;overflow:auto}
+#tip{font-size:14px;margin-top:12px;color:#546560}
+@media(max-width:820px){.grid{grid-template-columns:1fr}header{height:64px}h1{margin-top:24px}nav{margin-top:18px}pre{min-height:0}}
+@media(max-width:490px){header small{font-size:12px}nav button{padding:7px 11px}form{gap:7px}input{padding:8px}form button{padding:8px 10px}.actions button,select{padding:7px 10px}.actions{gap:5px}.tile{min-width:40px}select{margin-left:0}}
+</style>
+<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#076958"/><path d="M20 20C4 -4 1 42 20 20S36 44 20 20" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="20" cy="20" r="3" fill="#ffbd71"/></svg>LoopLab</div><small>Java playground</small></header>
+<main>
+<h1>See loops in action.</h1>
+<p class="muted">Choose a calculation, change the inputs and follow each pass through the loop.</p>
+<nav aria-label="Calculations"></nav>
+<div class="grid">
+<section>
+<div class="row"><h2 id="title"></h2><span id="counter"></span></div>
+<form novalidate><label><span id="labelA"></span><input id="a" type="number" required></label><label id="second"><span id="labelB"></span><input id="b" type="number" required></label><button>Run</button></form>
+<p role="alert" id="error"></p><p id="tip"></p>
+<div id="tiles"></div>
+<input id="track" type="range" min="0" value="0" aria-label="Iteration">
+<div class="actions"><button id="play" class="primary">Play</button><button id="back">Back</button><button id="next">Step</button><button id="reset">Reset</button><select id="speed" aria-label="Playback speed"><option value="1600">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option><option value="200">4×</option></select></div>
+</section>
+<aside><div class="row"><h2>Java code</h2><button id="copy">Copy code</button></div><pre id="code"></pre><p id="explain" aria-live="polite"></p></aside>
+</div>
+<section class="output"><div class="row"><h2>Console output</h2><button id="csv">Save all as CSV</button></div><div id="result"></div></section>
+</main>
+<script>
+'use strict';
+const modes = [
+ ['Odd numbers','Start','End',1,15],['Even numbers','Start','End',0,20],
+ ['Squares','Start','End',1,10],['Times table','Number','Rows',7,12],
+ ['Fibonacci','Terms','',12],['Factorial','Number','',6]
+];
+function calculate(mode,a,b){
+ const lines=[],steps=[];
+ function emit(value, explanation){steps.push({value,explanation})}
+ if(!Number.isSafeInteger(a)||Math.abs(a)>1000000||
+   (mode<4&&(!Number.isSafeInteger(b)||Math.abs(b)>1000000)))
+   throw Error('Use whole numbers from −1,000,000 to 1,000,000.');
+ if(mode<=2){
+   if(a>b)throw Error('Start must be less than or equal to end.');
+   const jump=mode===2?1:2;
+   const first=jump===1||Math.abs(a%2)===(mode===0?1:0)?a:a+1;
+   if(first+100*jump<=b)throw Error('Choose a shorter range with at most 100 results.');
+   lines.push(`for (long i = ${first}; i <= ${b}; i += ${jump}) {`,
+     mode===2?'    System.out.println(i * i);':'    System.out.println(i);','}');
+   for(let i=first;i<=b;i+=jump)emit(mode===2?i*i:i,mode===2?
+    `Multiply ${i} by itself to get ${i*i}.`:`Print ${i}. Adding 2 gives ${i+2}, which ${i+2>b?'passes the end of the range.':mode===0?'is also odd.':'is also even.'}`);
+ }else if(mode===3){
+   if(b<1||b>100)throw Error('Choose 1 to 100 rows.');
+   lines.push(`for (int i = 1; i <= ${b}; i++) {`,`    System.out.println(${a} * i);`,'}');
+   for(let i=1;i<=b;i++)emit(a*i,`${a} × ${i} = ${a*i}. The multiplier increases by 1 each time.`);
+ }else if(mode===4){
+   if(a<1||a>78)throw Error('Choose 1 to 78 terms.');
+   lines.push('long a = 0, b = 1;',`for (int i = 0; i < ${a}; i++) {`,'    System.out.println(a);','    long next = a + b;','    a = b;','    b = next;','}');
+   let x=0n,y=1n;
+   for(let i=0;i<a;i++){emit(String(x),`Print ${x}. Shift the pair to ${y} and ${x+y} by adding ${x} + ${y}.`);[x,y]=[y,x+y]}
+ }else{
+   if(a<0||a>20)throw Error('Choose a number from 0 to 20.');
+   lines.push('long product = 1;',`for (int i = 1; i <= ${a}; i++) {`,'    product *= i;','    System.out.println(product);','}');
+   if(!a)lines.push('System.out.println(product);');
+   let p=1n;
+   for(let i=1;i<=a;i++){let prev=p;p*=BigInt(i);emit(String(p),`${prev} × ${i} = ${p}. This gives the factorial of ${i}.`)}
+ }
+ return {lines,steps,zero:mode===5&&a===0};
+}
+</script>
+<script>
+const el=id=>document.getElementById(id);
+let mode=0,model,pos=0,timer=null;
+const nav=document.querySelector('nav');
+modes.forEach(([name],i)=>{
+ const button=document.createElement('button');button.textContent=name;
+ button.onclick=()=>choose(i);nav.append(button);
+});
+function choose(i){
+ mode=i;
+ const [name,label,other,a,b]=modes[i];
+ Array.from(nav.children).forEach((btn,j)=>btn.setAttribute('aria-pressed',i===j));
+ el('title').textContent=name;el('labelA').textContent=label;el('labelB').textContent=other;
+ el('second').style.display=other?'grid':'none';el('b').disabled=!other;
+ el('a').value=a;el('b').value=b??'';
+ build(false);
+}
+function stop(){clearInterval(timer);timer=null;el('play').textContent='Play'}
+function build(animate){
+ stop();el('error').textContent='';el('copy').textContent='Copy code';
+ try{model=calculate(mode,el('a').valueAsNumber,el('b').valueAsNumber)}
+ catch(err){
+  model=null;el('error').textContent=err.message;
+  for(const id of ['code','tiles','counter','tip','explain','result'])el(id).replaceChildren();
+  el('track').value=0;
+  for(const id of ['play','back','next','reset','track','copy','csv'])el(id).disabled=true;
+  return;
+ }
+ const {steps,lines,zero}=model;
+ el('copy').disabled=false;
+ el('track').max=steps.length;
+ el('code').replaceChildren(...lines.map(line=>{
+  const span=document.createElement('span');span.textContent=line;return span;
+ }));
+ el('tiles').replaceChildren(...steps.map(s=>{
+  const tile=document.createElement('span');tile.textContent=s.value;return tile;
+ }));
+ el('tip').textContent=zero?'0! is 1. No multiplication is needed.':!steps.length?'No matching numbers in this range.':
+ ['Start at the first odd number and add 2.','Start at the first even number and add 2.','Multiply each number by itself.','Multiply by 1, then 2, and so on.','Each new term is the sum of the previous two.','Each step shows the running product.'][mode];
+ pos=animate?0:Math.min(3,steps.length);render();
+ if(animate&&steps.length)play();
+}
+function render(){
+ const {steps,zero}=model,n=steps.length;
+ if(pos===n)stop();
+ el('counter').textContent=`Step ${pos} / ${n}`;
+ el('track').value=pos;
+ el('back').disabled=el('reset').disabled=!pos;
+ el('next').disabled=pos===n;
+ el('play').disabled=el('track').disabled=!n;
+ el('play').textContent=timer?'Pause':n&&pos===n?'Replay':'Play';
+ el('csv').disabled=!n&&!zero;
+ const tiles=el('tiles');
+ Array.from(tiles.children).forEach((t,i)=>t.className='tile'+(i>=pos?' future':i===pos-1?' current':''));
+ if(pos){
+  const tile=tiles.children[pos-1],y=tile.getBoundingClientRect().top-tiles.getBoundingClientRect().top;
+  if(y<0||y+48>tiles.clientHeight)tiles.scrollTop+=y-4;
+ }else tiles.scrollTop=0;
+ const active=zero?5:!pos?(mode>=4?1:0):mode>=4?2:1;
+ Array.from(el('code').children).forEach((l,i)=>l.classList.toggle('active',i===active));
+ el('explain').textContent=zero?'The loop never starts. The initial product stays at 1.':
+ !n?'The first value already exceeds the end, so Java prints nothing.':
+ !pos?'Press Step to run one iteration or Play to watch the whole loop.':
+ steps[pos-1].explanation+(pos===n?' Loop complete.':'');
+ el('result').textContent=zero?'1':pos?steps.slice(0,pos).map(s=>s.value).join('  '):'No output yet.';
+ el('result').style.whiteSpace='pre-wrap';
+ el('result').scrollTop=el('result').scrollHeight;
+}
+function play(){
+ if(!model||!model.steps.length)return;
+ if(timer){stop();render();return}
+ if(pos===model.steps.length)pos=0;
+ timer=setInterval(()=>{pos++;render()},+el('speed').value);render();
+}
+function seek(p){stop();pos=Math.max(0,Math.min(model.steps.length,p));render()}
+el('play').onclick=play;
+el('back').onclick=()=>seek(pos-1);
+el('next').onclick=()=>seek(pos+1);
+el('reset').onclick=()=>seek(0);
+el('track').oninput=e=>seek(+e.target.value);
+el('speed').onchange=()=>{if(timer){stop();play()}};
+document.querySelector('form').onsubmit=e=>{e.preventDefault();build(true)};
+document.querySelector('form').oninput=()=>build(false);
+el('copy').onclick=async()=>{
+ const code=model.lines.join('\n');
+ try{await navigator.clipboard.writeText(code);el('copy').textContent='Copied'}
+ catch{
+  const range=document.createRange();range.selectNodeContents(el('code'));
+  const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+  el('copy').textContent='Selected — copy manually';
+ }
+};
+el('csv').onclick=()=>{
+ const rows=model.zero?['0,1']:model.steps.map((s,i)=>[i+1,s.value].join(','));
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([['Step,Value',...rows].join('\r\n')],{type:'text/csv'}));
+ link.download=modes[mode][0].toLowerCase().replaceAll(' ','-')+'.csv';link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+choose(0);
+</script>
+</html>
