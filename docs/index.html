@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loops · Java loop explorer</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap bar">
+  <strong><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#6244da"/><path d="M26 15a8 8 0 0 0-15-1m0-5v6h6m-7 6a8 8 0 0 0 15 1m0 5v-6h-6" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>Loops</strong>
+  <a href="https://github.com/Wilberforcedev/Loops">View on GitHub ↗</a>
+</div></header>
+<main class="wrap">
+  <div class="eyebrow">JAVA &nbsp; / &nbsp; FOR LOOPS</div>
+  <h1>Loop explorer</h1>
+  <p>Choose a range, then step through the Java code one number at a time.</p>
+  <div class="layout">
+    <form id="settings">
+      <div class="bar"><h2>Settings</h2><button type="reset" class="link">Reset</button></div>
+      <div class="pair">
+        <label>Start<input name="start" value="1" autocomplete="off"></label>
+        <label>End<input name="end" value="15" autocomplete="off"></label>
+      </div>
+      <fieldset><legend>Print numbers</legend>
+        <div class="choices">
+          <label><input type="radio" name="mode" value="odd" checked><span>Odd</span></label>
+          <label><input type="radio" name="mode" value="even"><span>Even</span></label>
+          <label><input type="radio" name="mode" value="all"><span>All</span></label>
+        </div>
+      </fieldset>
+      <small>Both endpoints count. For a countdown, set Start higher than End.</small>
+      <div id="error" role="alert"></div>
+      <button id="run">▶ &nbsp; Run loop</button>
+      <button type="button" id="step">Step through →</button>
+    </form>
+    <div class="results">
+      <section class="editor">
+        <div class="bar"><h2><b aria-hidden="true">&lt;/&gt;</b> Java code</h2><button id="copy">Copy code</button></div>
+        <pre><code id="code"></code></pre>
+      </section>
+      <section>
+        <div class="bar"><h2>Output</h2><span id="count"></span></div>
+        <div id="numbers"></div>
+        <div id="status" role="status"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="app.js"></script>
+</html>

@@ -1,0 +1,2 @@
+module loopjava {
+}
