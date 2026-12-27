@@ -54,6 +54,16 @@ pre span{display:block;width:max-content;min-width:100%;padding:0 8px}
 #tip{font-size:14px;margin-top:12px;color:#546560}
 @media(max-width:820px){.grid{grid-template-columns:1fr}header{height:64px}h1{margin-top:24px}nav{margin-top:18px}pre{min-height:0}}
 @media(max-width:490px){header small{font-size:12px}nav button{padding:7px 11px}form{gap:7px}input{padding:8px}form button{padding:8px 10px}.actions button,select{padding:7px 10px}.actions{gap:5px}.tile{min-width:40px}select{margin-left:0}}
+
+#kinds{display:flex;gap:4px;background:#0e2428;padding:4px;border-radius:12px;margin:16px 0 10px}
+#kinds button{flex:1;background:none;border:none;padding:6px 4px;font:600 14px var(--mono)}
+#kinds button[aria-pressed=true]{background:var(--mint);color:#103c34}
+#method{font-size:14px;color:#b8dbcf}
+#trace{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#trace span{background:#eef4f1;color:#215448;font:13px/1.6 var(--mono);padding:6px 10px;border-radius:8px}
+#trace .done{background:#ffe6c7;color:#6a3d08}
+pre{margin:2px 0 8px;min-height:124px;line-height:1.75}
+#tiles{min-height:60px;margin:14px 0}
 </style>
 <header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#076958"/><path d="M20 20C4 -4 1 42 20 20S36 44 20 20" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="20" cy="20" r="3" fill="#ffbd71"/></svg>LoopLab</div><small>Java playground</small></header>
 <main>
@@ -66,10 +76,15 @@ pre span{display:block;width:max-content;min-width:100%;padding:0 8px}
 <form novalidate><label><span id="labelA"></span><input id="a" type="number" required></label><label id="second"><span id="labelB"></span><input id="b" type="number" required></label><button>Run</button></form>
 <p role="alert" id="error"></p><p id="tip"></p>
 <div id="tiles"></div>
+<div id="trace" aria-label="Loop variables"></div>
 <input id="track" type="range" min="0" value="0" aria-label="Iteration">
 <div class="actions"><button id="play" class="primary">Play</button><button id="back">Back</button><button id="next">Step</button><button id="reset">Reset</button><select id="speed" aria-label="Playback speed"><option value="1600">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option><option value="200">4×</option></select></div>
 </section>
-<aside><div class="row"><h2>Java code</h2><button id="copy">Copy code</button></div><pre id="code"></pre><p id="explain" aria-live="polite"></p></aside>
+<aside><div class="row"><h2>Java code</h2><button id="copy">Copy code</button></div><div id="kinds" role="group" aria-label="Java loop type">
+<button data-kind="for" aria-pressed="true">for</button>
+<button data-kind="while" aria-pressed="false">while</button>
+<button data-kind="do" aria-pressed="false">do-while</button>
+</div><p id="method"></p><pre id="code"></pre><p id="explain" aria-live="polite"></p></aside>
 </div>
 <section class="output"><div class="row"><h2>Console output</h2><button id="csv">Save all as CSV</button></div><div id="result"></div></section>
 </main>
@@ -80,8 +95,31 @@ const modes = [
  ['Squares','Start','End',1,10],['Times table','Number','Rows',7,12],
  ['Fibonacci','Terms','',12],['Factorial','Number','',6]
 ];
-function calculate(mode,a,b){
+function calculate(mode,a,b,kind='for'){
  const lines=[],steps=[];
+ let start,increment,limit,operator,bodyLine,testLine;
+ function loop(first,end,jump,body){
+   start=first;increment=jump;limit=end;operator=mode===4?'<':'<=';
+   const init=(mode<=2?'long':'int')+' i = '+first;
+   const test='i '+operator+' '+end;
+   const update=jump===1?'i++':'i += '+jump;
+   if(kind==='for'){
+     testLine=lines.length;
+     lines.push('for ('+init+'; '+test+'; '+update+') {');
+   }else{
+     lines.push(init+';');
+     testLine=lines.length;
+     // A bare do-while would incorrectly print once for an empty range.
+     if(kind==='do')lines.push('if ('+test+') {','    do {');
+     else lines.push('while ('+test+') {');
+   }
+   bodyLine=lines.length;
+   const indent=kind==='do'?'        ':'    ';
+   for(const statement of body)lines.push(indent+statement);
+   if(kind!=='for')lines.push(indent+update+';');
+   if(kind==='do')lines.push('    } while ('+test+');');
+   lines.push('}');
+ }
  function emit(value, explanation){steps.push({value,explanation})}
  if(!Number.isSafeInteger(a)||Math.abs(a)>1000000||
    (mode<4&&(!Number.isSafeInteger(b)||Math.abs(b)>1000000)))
@@ -91,32 +129,47 @@ function calculate(mode,a,b){
    const jump=mode===2?1:2;
    const first=jump===1||Math.abs(a%2)===(mode===0?1:0)?a:a+1;
    if(first+100*jump<=b)throw Error('Choose a shorter range with at most 100 results.');
-   lines.push(`for (long i = ${first}; i <= ${b}; i += ${jump}) {`,
-     mode===2?'    System.out.println(i * i);':'    System.out.println(i);','}');
+   loop(first,b,jump,[mode===2?'System.out.println(i * i);':'System.out.println(i);']);
    for(let i=first;i<=b;i+=jump)emit(mode===2?i*i:i,mode===2?
     `Multiply ${i} by itself to get ${i*i}.`:`Print ${i}. Adding 2 gives ${i+2}, which ${i+2>b?'passes the end of the range.':mode===0?'is also odd.':'is also even.'}`);
  }else if(mode===3){
    if(b<1||b>100)throw Error('Choose 1 to 100 rows.');
-   lines.push(`for (int i = 1; i <= ${b}; i++) {`,`    System.out.println(${a} * i);`,'}');
+   loop(1,b,1,[`System.out.println(${a} * i);`]);
    for(let i=1;i<=b;i++)emit(a*i,`${a} × ${i} = ${a*i}. The multiplier increases by 1 each time.`);
  }else if(mode===4){
    if(a<1||a>78)throw Error('Choose 1 to 78 terms.');
-   lines.push('long a = 0, b = 1;',`for (int i = 0; i < ${a}; i++) {`,'    System.out.println(a);','    long next = a + b;','    a = b;','    b = next;','}');
+   lines.push('long a = 0, b = 1;');
+   loop(0,a,1,['System.out.println(a);','long next = a + b;','a = b;','b = next;']);
    let x=0n,y=1n;
    for(let i=0;i<a;i++){emit(String(x),`Print ${x}. Shift the pair to ${y} and ${x+y} by adding ${x} + ${y}.`);[x,y]=[y,x+y]}
  }else{
    if(a<0||a>20)throw Error('Choose a number from 0 to 20.');
-   lines.push('long product = 1;',`for (int i = 1; i <= ${a}; i++) {`,'    product *= i;','    System.out.println(product);','}');
+   lines.push('long product = 1;');
+   loop(1,a,1,['product *= i;','System.out.println(product);']);
    if(!a)lines.push('System.out.println(product);');
    let p=1n;
    for(let i=1;i<=a;i++){let prev=p;p*=BigInt(i);emit(String(p),`${prev} × ${i} = ${p}. This gives the factorial of ${i}.`)}
  }
- return {lines,steps,zero:mode===5&&a===0};
+ return {lines,steps,start,increment,limit,operator,testLine,bodyLine,zero:mode===5&&a===0};
 }
 </script>
 <script>
 const el=id=>document.getElementById(id);
-let mode=0,model,pos=0,timer=null;
+let mode=0,model,pos=0,timer=null,kind='for';
+const descriptions={
+ for:'The header sets i, checks the condition and shows how i changes.',
+ while:'The condition is checked before each pass. The last line inside the loop updates i.',
+ do:'The body runs before the test. An outer if keeps empty ranges from running once.'
+};
+el('method').textContent=descriptions[kind];
+for(const option of document.querySelectorAll('[data-kind]')){
+ option.onclick=()=>{
+  kind=option.dataset.kind;
+  for(const btn of document.querySelectorAll('[data-kind]'))btn.setAttribute('aria-pressed',btn===option);
+  el('method').textContent=descriptions[kind];
+  build(false,true);
+ };
+}
 const nav=document.querySelector('nav');
 modes.forEach(([name],i)=>{
  const button=document.createElement('button');button.textContent=name;
@@ -132,12 +185,12 @@ function choose(i){
  build(false);
 }
 function stop(){clearInterval(timer);timer=null;el('play').textContent='Play'}
-function build(animate){
+function build(animate,preserve=false){
  stop();el('error').textContent='';el('copy').textContent='Copy code';
- try{model=calculate(mode,el('a').valueAsNumber,el('b').valueAsNumber)}
+ try{model=calculate(mode,el('a').valueAsNumber,el('b').valueAsNumber,kind)}
  catch(err){
   model=null;el('error').textContent=err.message;
-  for(const id of ['code','tiles','counter','tip','explain','result'])el(id).replaceChildren();
+  for(const id of ['code','trace','tiles','counter','tip','explain','result'])el(id).replaceChildren();
   el('track').value=0;
   for(const id of ['play','back','next','reset','track','copy','csv'])el(id).disabled=true;
   return;
@@ -153,7 +206,7 @@ function build(animate){
  }));
  el('tip').textContent=zero?'0! is 1. No multiplication is needed.':!steps.length?'No matching numbers in this range.':
  ['Start at the first odd number and add 2.','Start at the first even number and add 2.','Multiply each number by itself.','Multiply by 1, then 2, and so on.','Each new term is the sum of the previous two.','Each step shows the running product.'][mode];
- pos=animate?0:Math.min(3,steps.length);render();
+ pos=preserve?Math.min(pos,steps.length):animate?0:Math.min(3,steps.length);render();
  if(animate&&steps.length)play();
 }
 function render(){
@@ -172,10 +225,20 @@ function render(){
   const tile=tiles.children[pos-1],y=tile.getBoundingClientRect().top-tiles.getBoundingClientRect().top;
   if(y<0||y+48>tiles.clientHeight)tiles.scrollTop+=y-4;
  }else tiles.scrollTop=0;
- const active=zero?5:!pos?(mode>=4?1:0):mode>=4?2:1;
+ const {start,increment,limit,operator,testLine,bodyLine}=model;
+ const next=start+increment*pos;
+ const values=[];
+ if(pos)values.push('i = '+(next-increment));
+ values.push((pos?'Next test  ':'First test  ')+next+' '+operator+' '+limit+' → '+(pos<n?'true':'false'));
+ el('trace').replaceChildren(...values.map((value,index)=>{
+  const badge=document.createElement('span');badge.textContent=value;
+  if(index===values.length-1&&pos===n)badge.className='done';
+  return badge;
+ }));
+ const active=zero?model.lines.length-1:pos?bodyLine:testLine;
  Array.from(el('code').children).forEach((l,i)=>l.classList.toggle('active',i===active));
  el('explain').textContent=zero?'The loop never starts. The initial product stays at 1.':
- !n?'The first value already exceeds the end, so Java prints nothing.':
+ !n?'The initial check fails. Java prints nothing for this range.':
  !pos?'Press Step to run one iteration or Play to watch the whole loop.':
  steps[pos-1].explanation+(pos===n?' Loop complete.':'');
  el('result').textContent=zero?'1':pos?steps.slice(0,pos).map(s=>s.value).join('  '):'No output yet.';

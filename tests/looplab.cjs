@@ -18,7 +18,14 @@ for (const params of [[0, 2, 1], [0, 1, 201], [1, NaN, 3], [2, 1.2, 4],
                       [3, 1, 101], [4, 0], [4, 79], [5, -1], [5, 21]]) {
   assert.throws(() => calculate(...params));
 }
-const models = examples.map(args => calculate(...args));
+const models = ['for','while','do'].flatMap(kind => examples.map(([mode,a,b]) => {
+  const model = calculate(mode,a,b,kind);
+  const code = model.lines.join('\n');
+  assert.ok(code.includes({for:'for (',while:'while (',do:'do {'}[kind]));
+  assert.equal(model.start + model.increment * model.steps.length > model.limit ||
+    (model.operator === '<' && model.steps.length === model.limit), true);
+  return model;
+}));
 const snippets = models.map(m => '{\n' + m.lines.join('\n') + '\nSystem.out.println("END");\n}');
 const expected = models.flatMap(m => [...(m.zero ? ['1'] : m.steps.map(s => String(s.value))), 'END']);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'looplab-'));
@@ -28,7 +35,7 @@ try {
     snippets.join('\n') + '\n}}');
   const output = execFileSync('java', [file], {encoding: 'utf8', timeout: 15000});
   assert.deepEqual(output.trim().split(/\r?\n/), expected);
-  console.log('13 Java comparisons and 9 validation checks passed.');
+  console.log('39 Java comparisons and 9 validation checks passed.');
 } finally {
   fs.rmSync(dir, {recursive: true, force: true});
 }
